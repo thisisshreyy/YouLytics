@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  youlytics:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: youlytics
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:////app/data/youlytics.db
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI:-http://127.0.0.1:8000/auth/callback}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:8000}
+      - SECRET_KEY=${SECRET_KEY:-youlytics-secret-key-change-in-production-32-chars-long}
+    volumes:
+      - youlytics_data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  youlytics_data:
+    driver: local

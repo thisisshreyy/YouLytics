@@ -1,0 +1,27 @@
+# Node / Frontend
+node_modules
+frontend/node_modules
+frontend/dist
+.npm
+
+# Python / Backend
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+backend/.venv
+.venv
+backend/*.db
+backend/*.sqlite*
+youlytics.db
+.pytest_cache
+
+# Git & OS
+.git
+.gitignore
+.DS_Store
+Thumbs.db
+.idea
+.vscode
+*.log

@@ -1,0 +1,69 @@
+[
+  {
+    "header": "YouTube",
+    "title": "Watched Building Modern React 19 Applications with TypeScript",
+    "titleUrl": "https://www.youtube.com/watch?v=react19full01",
+    "subtitles": [
+      {
+        "name": "Academind",
+        "url": "https://www.youtube.com/channel/UCSJbGtTLR52-v565BMZd43A"
+      }
+    ],
+    "time": "2024-03-10T14:20:00.000Z",
+    "products": ["YouTube"],
+    "activityControls": ["YouTube watch history"]
+  },
+  {
+    "header": "YouTube",
+    "title": "Watched Building Modern React 19 Applications with TypeScript",
+    "titleUrl": "https://www.youtube.com/watch?v=react19full01",
+    "subtitles": [
+      {
+        "name": "Academind",
+        "url": "https://www.youtube.com/channel/UCSJbGtTLR52-v565BMZd43A"
+      }
+    ],
+    "time": "2024-03-12T19:45:00.000Z",
+    "products": ["YouTube"],
+    "activityControls": ["YouTube watch history"]
+  },
+  {
+    "header": "YouTube",
+    "title": "Watched Lofi Hip Hop Radio - Beats to Relax/Study to",
+    "titleUrl": "https://www.youtube.com/watch?v=lofigirl0001",
+    "subtitles": [
+      {
+        "name": "Lofi Girl",
+        "url": "https://www.youtube.com/channel/UCSJbGtTLR52-v565BMZd43B"
+      }
+    ],
+    "time": "2024-03-11T09:15:30.000Z",
+    "products": ["YouTube"],
+    "activityControls": ["YouTube watch history"]
+  },
+  {
+    "header": "YouTube",
+    "title": "Watched Minecraft 100 Days Hardcore Survival Challenge",
+    "titleUrl": "https://www.youtube.com/watch?v=mine100days01",
+    "subtitles": [
+      {
+        "name": "Luke TheNotable",
+        "url": "https://www.youtube.com/channel/UCSJbGtTLR52-v565BMZd43C"
+      }
+    ],
+    "time": "2024-03-12T22:10:00.000Z",
+    "products": ["YouTube"],
+    "activityControls": ["YouTube watch history"]
+  },
+  {
+    "header": "YouTube",
+    "title": "Watched a video that has since been removed",
+    "time": "2024-03-13T11:00:00.000Z"
+  },
+  {
+    "header": "YouTube",
+    "title": "Watched Malformed Date Entry",
+    "titleUrl": "https://www.youtube.com/watch?v=badDate12345",
+    "time": "not-a-valid-date"
+  }
+]
