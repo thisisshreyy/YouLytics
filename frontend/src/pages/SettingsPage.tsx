@@ -18,7 +18,7 @@ import { SettingsInfo, ImportedFileItem } from '../types';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 
 export const SettingsPage: React.FC = () => {
-  const { isDemoMode, toggleDemoMode, openImportModal, authStatus, refreshAuthStatus, showNotification } = useApp();
+  const { isDemoMode, toggleDemoMode, showCreatorTools, toggleCreatorTools, openImportModal, authStatus, refreshAuthStatus, showNotification } = useApp();
   const [settingsInfo, setSettingsInfo] = useState<SettingsInfo | null>(null);
   const [importedFiles, setImportedFiles] = useState<ImportedFileItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -95,11 +95,37 @@ export const SettingsPage: React.FC = () => {
       <div>
         <h1 className="text-xl font-bold text-white tracking-tight">Settings & Privacy</h1>
         <p className="text-xs text-dark-textMuted">
-          Manage your connected accounts, imported datasets, and privacy preferences
+          Manage your workspace preferences, imported datasets, and privacy controls
         </p>
       </div>
 
-      {/* SECTION 1: GOOGLE ACCOUNT & OAUTH */}
+      {/* SECTION 0: WORKSPACE PREFERENCES */}
+      <div className="p-6 rounded-2xl bg-dark-card border border-dark-border space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-sm font-semibold text-white">Creator Studio Features (Optional)</h2>
+            <p className="text-xs text-dark-textMuted">
+              Show Creator Dashboard, Video Performance, Audience reports, and Google OAuth channel connection in navigation. Only needed if you upload videos to YouTube.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={toggleCreatorTools}
+            className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+              showCreatorTools ? 'bg-brand-600' : 'bg-dark-border'
+            }`}
+          >
+            <span
+              className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
+                showCreatorTools ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+      </div>
+
+      {/* SECTION 1: GOOGLE ACCOUNT & OAUTH (SHOWN WHEN CREATOR TOOLS ENABLED OR CONNECTED) */}
+      {(showCreatorTools || authStatus?.is_connected) && (
       <div className="p-6 rounded-2xl bg-dark-card border border-dark-border space-y-5">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20">
@@ -159,6 +185,7 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* SECTION 2: IMPORTED TAKEOUT FILES MANAGEMENT */}
       <div className="p-6 rounded-2xl bg-dark-card border border-dark-border space-y-5">

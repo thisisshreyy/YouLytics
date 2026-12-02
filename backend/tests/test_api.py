@@ -19,12 +19,24 @@ def test_auth_status():
     assert "is_connected" in data
 
 def test_auth_login():
+    from app.config import settings
     response = client.get("/auth/login")
     assert response.status_code == 200
     data = response.json()
     assert "configured" in data
-    # By default in test environment without client secret, configured is False
-    assert data["configured"] is False
+    expected_configured = bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET)
+    assert data["configured"] is expected_configured
+
+
+def test_pkce_verifier_persisted():
+    from app.services.youtube_oauth import YouTubeOAuthService, _PKCE_VERIFIERS
+    if not YouTubeOAuthService.is_oauth_configured():
+        return
+    url, err = YouTubeOAuthService.get_authorization_url(state="test_pkce_state_123")
+    assert err is None
+    assert url is not None
+    assert "test_pkce_state_123" in _PKCE_VERIFIERS
+    _PKCE_VERIFIERS.pop("test_pkce_state_123", None)
 
 def test_viewing_analytics():
     response = client.get("/viewing/analytics?demo=true")

@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 from typing import Optional, List, Dict, Any
@@ -10,7 +11,7 @@ from app.services.youtube_oauth import YouTubeOAuthService
 from app.services.youtube_data_service import YouTubeDataService
 from app.services.youtube_analytics_service import YouTubeAnalyticsService
 from app.services.demo_data_service import DemoDataService
-from app.schemas.creator import CreatorDashboardResponse, VideoPerformanceItem, ChannelInfo
+from app.schemas.creator import CreatorDashboardResponse, CreatorSummaryMetrics, VideoPerformanceItem, ChannelInfo
 
 router = APIRouter(prefix="/creator", tags=["YouTube Creator Analytics"])
 
@@ -29,17 +30,62 @@ def get_creator_dashboard(
     use_demo = demo if demo is not None else user.is_demo_active
     creds = YouTubeOAuthService.get_valid_google_credentials(db, user.id)
 
-    # If demo mode forced or no Google account connected, return demo data
-    if use_demo or not creds:
+    # If demo mode is active, return realistic sample data
+    if use_demo:
         return DemoDataService.get_demo_creator_dashboard(date_range=date_range)
+
+    # Not in demo mode and no Google account connected -> return clean empty state
+    if not creds:
+        now = datetime.utcnow()
+        days = {"7d": 7, "28d": 28, "90d": 90, "365d": 365}.get(date_range, 28)
+        return CreatorDashboardResponse(
+            channel=None,
+            date_range=date_range,
+            start_date=(now - timedelta(days=days)).strftime("%Y-%m-%d"),
+            end_date=now.strftime("%Y-%m-%d"),
+            metrics=CreatorSummaryMetrics(
+                views=0,
+                estimated_minutes_watched=0,
+                average_view_duration_seconds=0,
+                subscribers_gained=0,
+                subscribers_lost=0,
+                net_subscribers=0,
+                likes=0,
+                comments=0,
+                shares=0,
+            ),
+            trend=[],
+            is_demo=False,
+            available_reports={},
+        )
 
     # Connected: load channel
     channel = db.query(ConnectedChannel).filter_by(user_id=user.id).first()
     if not channel:
-        # Try syncing channel info
         channel = YouTubeDataService.sync_channel_info(db, user.id, creds)
         if not channel:
-            return DemoDataService.get_demo_creator_dashboard(date_range=date_range)
+            now = datetime.utcnow()
+            days = {"7d": 7, "28d": 28, "90d": 90, "365d": 365}.get(date_range, 28)
+            return CreatorDashboardResponse(
+                channel=None,
+                date_range=date_range,
+                start_date=(now - timedelta(days=days)).strftime("%Y-%m-%d"),
+                end_date=now.strftime("%Y-%m-%d"),
+                metrics=CreatorSummaryMetrics(
+                    views=0,
+                    estimated_minutes_watched=0,
+                    average_view_duration_seconds=0,
+                    subscribers_gained=0,
+                    subscribers_lost=0,
+                    net_subscribers=0,
+                    likes=0,
+                    comments=0,
+                    shares=0,
+                ),
+                trend=[],
+                is_demo=False,
+                available_reports={},
+            )
 
     channel_info = ChannelInfo(
         channel_id=channel.channel_id,
@@ -76,14 +122,16 @@ def get_creator_videos(
     use_demo = demo if demo is not None else user.is_demo_active
     creds = YouTubeOAuthService.get_valid_google_credentials(db, user.id)
 
-    if use_demo or not creds:
+    if use_demo:
         return DemoDataService.get_demo_video_analytics()
 
+    if not creds:
+        return []
+
     try:
-        videos = YouTubeDataService.get_channel_videos(creds, max_results=50)
-        return videos if videos else DemoDataService.get_demo_video_analytics()
+        return YouTubeDataService.get_channel_videos(creds, max_results=50)
     except Exception:
-        return DemoDataService.get_demo_video_analytics()
+        return []
 
 @router.get("/audience")
 def get_creator_audience(
@@ -98,12 +146,27 @@ def get_creator_audience(
     use_demo = demo if demo is not None else user.is_demo_active
     creds = YouTubeOAuthService.get_valid_google_credentials(db, user.id)
 
-    if use_demo or not creds:
+    if use_demo:
         return DemoDataService.get_demo_audience_analytics()
+
+    if not creds:
+        return {
+            "geographic_distribution": [],
+            "age_gender_distribution": [],
+            "device_categories": [],
+            "traffic_sources": [],
+            "is_demo": False,
+        }
 
     channel = db.query(ConnectedChannel).filter_by(user_id=user.id).first()
     if not channel:
-        return DemoDataService.get_demo_audience_analytics()
+        return {
+            "geographic_distribution": [],
+            "age_gender_distribution": [],
+            "device_categories": [],
+            "traffic_sources": [],
+            "is_demo": False,
+        }
 
     return YouTubeAnalyticsService.get_audience_analytics(
         db=db,

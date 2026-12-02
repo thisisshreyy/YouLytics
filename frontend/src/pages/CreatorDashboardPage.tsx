@@ -29,9 +29,10 @@ import { api } from '../services/api';
 import { CreatorDashboardResponse } from '../types';
 import { StatCard } from '../components/common/StatCard';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
+import { EmptyState } from '../components/common/EmptyState';
 
 export const CreatorDashboardPage: React.FC = () => {
-  const { authStatus, isDemoMode } = useApp();
+  const { authStatus, isDemoMode, toggleDemoMode, refreshAuthStatus, showNotification } = useApp();
   const [data, setData] = useState<CreatorDashboardResponse | null>(null);
   const [dateRange, setDateRange] = useState<'7d' | '28d' | '90d' | '365d'>('28d');
   const [isLoading, setIsLoading] = useState(true);
@@ -75,6 +76,17 @@ export const CreatorDashboardPage: React.FC = () => {
       setAuthError(err.message || 'Failed to initiate Google OAuth flow.');
     } finally {
       setIsConnecting(false);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    try {
+      await api.disconnectAccount();
+      await refreshAuthStatus();
+      showNotification('info', 'Disconnected Google account. You can connect a different account now.');
+      fetchCreatorData();
+    } catch (err: any) {
+      showNotification('error', err.message || 'Failed to disconnect account.');
     }
   };
 
@@ -135,7 +147,17 @@ export const CreatorDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Channel Header Profile Card */}
+      {/* Channel Header Profile Card or Disconnected Empty State */}
+      {!channel && !data?.is_demo ? (
+        <EmptyState
+          icon={<YoutubeIcon size={26} className="text-red-500" />}
+          title="No Creator Channel Connected"
+          description="Creator Studio is only needed if you publish videos to a YouTube channel. If you only want insights on videos you watch, use Personal Viewing in the sidebar."
+          actionText="Enable Demo Preview"
+          onAction={toggleDemoMode}
+        />
+      ) : (
+        <>
       {channel && (
         <div className="p-6 rounded-2xl bg-dark-card border border-dark-border flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
@@ -151,9 +173,14 @@ export const CreatorDashboardPage: React.FC = () => {
               </div>
             )}
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-lg font-bold text-white tracking-tight">{channel.title}</h2>
                 <CheckCircle2 size={16} className="text-emerald-400" />
+                {authStatus?.is_connected && authStatus?.email && authStatus.email !== 'local_user@youlytics.app' && (
+                  <span className="text-[11px] font-mono text-dark-textMuted bg-dark-surface border border-dark-border px-2 py-0.5 rounded-full">
+                    {authStatus.email}
+                  </span>
+                )}
               </div>
               <p className="text-xs text-dark-textMuted max-w-lg line-clamp-1">
                 {channel.custom_url || `@${channel.title.toLowerCase().replace(/\s+/g, '')}`}
@@ -175,21 +202,31 @@ export const CreatorDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Date Range Tabs */}
-          <div className="flex items-center gap-1 bg-dark-surface p-1 rounded-xl border border-dark-border self-start md:self-auto">
-            {(['7d', '28d', '90d', '365d'] as const).map((range) => (
+          {/* Date Range Tabs + Switch Account */}
+          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+            {authStatus?.is_connected && (
               <button
-                key={range}
-                onClick={() => setDateRange(range)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  dateRange === range
-                    ? 'bg-brand-600 text-white font-semibold'
-                    : 'text-dark-textMuted hover:text-white hover:bg-dark-card'
-                }`}
+                onClick={handleDisconnect}
+                className="px-3 py-1.5 rounded-xl bg-dark-surface hover:bg-dark-border border border-dark-border text-xs font-medium text-dark-textMuted hover:text-white transition-colors"
               >
-                Last {range}
+                Switch / Disconnect
               </button>
-            ))}
+            )}
+            <div className="flex items-center gap-1 bg-dark-surface p-1 rounded-xl border border-dark-border">
+              {(['7d', '28d', '90d', '365d'] as const).map((range) => (
+                <button
+                  key={range}
+                  onClick={() => setDateRange(range)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    dateRange === range
+                      ? 'bg-brand-600 text-white font-semibold'
+                      : 'text-dark-textMuted hover:text-white hover:bg-dark-card'
+                  }`}
+                >
+                  Last {range}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -205,7 +242,7 @@ export const CreatorDashboardPage: React.FC = () => {
         <StatCard
           title="Watch Time (Hours)"
           value={((metrics?.estimated_minutes_watched || 0) / 60).toFixed(1)}
-          subtitle={`Avg duration: ${Math.floor((metrics?.average_view_duration_seconds || 0) / 60)}m ${(metrics?.average_view_duration_seconds || 0) % 60}s`}
+          subtitle={`Avg duration: ${Math.floor((metrics?.average_view_duration_seconds || 0) / 60)}m ${Math.floor((metrics?.average_view_duration_seconds || 0) % 60)}s`}
           icon={<Clock size={16} />}
           badge={{ text: 'Engagement', variant: 'emerald' }}
         />
@@ -281,6 +318,8 @@ export const CreatorDashboardPage: React.FC = () => {
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

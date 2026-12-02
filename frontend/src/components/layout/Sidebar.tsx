@@ -20,8 +20,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const { openImportModal, isDemoMode, toggleDemoMode } = useApp();
-  const location = useLocation();
+  const { openImportModal, isDemoMode, toggleDemoMode, showCreatorTools } = useApp();
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -87,25 +86,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               </NavLink>
             </div>
 
-            {/* Creator Intelligence Section */}
-            <div className="space-y-1">
-              <div className="px-3 pb-1.5 flex items-center gap-1.5 text-[10px] font-semibold text-dark-textDim uppercase tracking-wider">
-                <Tv size={12} className="text-brand-400" />
-                <span>Creator Intelligence</span>
+            {/* Creator Intelligence Section (optional — shown when enabled or connected) */}
+            {showCreatorTools && (
+              <div className="space-y-1">
+                <div className="px-3 pb-1.5 flex items-center gap-1.5 text-[10px] font-semibold text-dark-textDim uppercase tracking-wider">
+                  <Tv size={12} className="text-brand-400" />
+                  <span>Creator Intelligence</span>
+                </div>
+                <NavLink to="/creator" end className={navLinkClass} onClick={onClose}>
+                  <LayoutDashboard size={16} />
+                  <span>Creator Dashboard</span>
+                </NavLink>
+                <NavLink to="/creator/videos" className={navLinkClass} onClick={onClose}>
+                  <Video size={16} />
+                  <span>Videos</span>
+                </NavLink>
+                <NavLink to="/creator/audience" className={navLinkClass} onClick={onClose}>
+                  <Users2 size={16} />
+                  <span>Audience</span>
+                </NavLink>
               </div>
-              <NavLink to="/creator" end className={navLinkClass} onClick={onClose}>
-                <LayoutDashboard size={16} />
-                <span>Creator Dashboard</span>
-              </NavLink>
-              <NavLink to="/creator/videos" className={navLinkClass} onClick={onClose}>
-                <Video size={16} />
-                <span>Videos</span>
-              </NavLink>
-              <NavLink to="/creator/audience" className={navLinkClass} onClick={onClose}>
-                <Users2 size={16} />
-                <span>Audience</span>
-              </NavLink>
-            </div>
+            )}
 
             {/* Settings */}
             <div className="space-y-1">

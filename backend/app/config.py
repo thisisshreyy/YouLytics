@@ -23,8 +23,10 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8000"
     ]
     
-    # Scopes: Narrowest read-only scopes
+    # Scopes: Narrowest read-only scopes (+ basic profile email to show which Google account is connected)
     YOUTUBE_SCOPES: List[str] = [
+        "openid",
+        "https://www.googleapis.com/auth/userinfo.email",
         "https://www.googleapis.com/auth/youtube.readonly",
         "https://www.googleapis.com/auth/yt-analytics.readonly"
     ]

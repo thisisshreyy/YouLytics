@@ -22,11 +22,12 @@ import { useApp } from '../context/AppContext';
 import { api } from '../services/api';
 import { AudienceReport } from '../types';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
+import { EmptyState } from '../components/common/EmptyState';
 
 const PIE_COLORS = ['#8b5cf6', '#10b981', '#3b82f6', '#f59e0b', '#ec4899', '#6366f1'];
 
 export const CreatorAudiencePage: React.FC = () => {
-  const { isDemoMode } = useApp();
+  const { isDemoMode, toggleDemoMode } = useApp();
   const [data, setData] = useState<AudienceReport | null>(null);
   const [dateRange, setDateRange] = useState<'7d' | '28d' | '90d' | '365d'>('28d');
   const [isLoading, setIsLoading] = useState(true);
@@ -91,6 +92,16 @@ export const CreatorAudiencePage: React.FC = () => {
         </div>
       </div>
 
+      {(!data?.geographic_distribution?.length && !data?.device_categories?.length && !data?.is_demo) ? (
+        <EmptyState
+          icon={<Users2 size={24} />}
+          title="No Audience Data Available"
+          description="Connect a YouTube channel in Creator Dashboard or enable Demo Mode to inspect sample audience demographics."
+          actionText="Enable Demo Preview"
+          onAction={toggleDemoMode}
+        />
+      ) : (
+        <>
       {/* Row 1: Geography & Demographics */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Geographic Distribution */}
@@ -228,6 +239,8 @@ export const CreatorAudiencePage: React.FC = () => {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

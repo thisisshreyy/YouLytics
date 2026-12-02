@@ -9,7 +9,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
-  const { isDemoMode, toggleDemoMode, authStatus, notifications, dismissNotification } = useApp();
+  const { isDemoMode, toggleDemoMode, authStatus, showCreatorTools, notifications, dismissNotification } = useApp();
 
   return (
     <>
@@ -38,7 +38,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             </div>
           )}
 
-          {/* Connected YouTube Channel or Connect Button */}
+          {/* Connected YouTube Channel or Connect Button (only shown when Creator Tools enabled) */}
           {authStatus?.is_connected && authStatus.connected_channel ? (
             <Link
               to="/settings"
@@ -58,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               </span>
               <CheckCircle2 size={13} className="text-emerald-400" />
             </Link>
-          ) : (
+          ) : showCreatorTools ? (
             <Link
               to="/creator"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-dark-card border border-dark-border hover:border-dark-borderLight text-xs text-dark-textMuted hover:text-white transition-colors"
@@ -66,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               <YoutubeIcon size={15} className="text-dark-textDim" />
               <span className="hidden sm:inline">Connect Channel</span>
             </Link>
-          )}
+          ) : null}
         </div>
       </header>
 

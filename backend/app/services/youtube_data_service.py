@@ -49,6 +49,12 @@ class YouTubeDataService:
         video_count = int(statistics.get("videoCount", 0))
         hidden_sub = bool(statistics.get("hiddenSubscriberCount", False))
 
+        # Remove any stale channels belonging to this user before saving active channel
+        db.query(ConnectedChannel).filter(
+            ConnectedChannel.user_id == user_id,
+            ConnectedChannel.channel_id != channel_id
+        ).delete()
+
         channel = db.query(ConnectedChannel).filter_by(channel_id=channel_id).first()
         if not channel:
             channel = ConnectedChannel(
@@ -67,6 +73,7 @@ class YouTubeDataService:
             )
             db.add(channel)
         else:
+            channel.user_id = user_id
             channel.title = title
             channel.description = desc
             channel.custom_url = custom_url

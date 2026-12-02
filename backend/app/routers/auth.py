@@ -75,6 +75,7 @@ def get_login_url():
 def oauth_callback(
     request: Request,
     code: Optional[str] = None,
+    state: Optional[str] = None,
     error: Optional[str] = None,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user)
@@ -83,7 +84,6 @@ def oauth_callback(
     Handles Google OAuth redirect callback, exchanges auth code for tokens,
     syncs channel profile, and redirects user to frontend creator view.
     """
-    # Use current request base_url (e.g. http://localhost:8000 or http://127.0.0.1:8000)
     base_url = str(request.base_url).rstrip('/')
     frontend_redirect = f"{base_url}/creator"
 
@@ -94,13 +94,29 @@ def oauth_callback(
         return RedirectResponse(url=f"{frontend_redirect}?oauth_error=no_code")
 
     try:
-        token_data = YouTubeOAuthService.exchange_code_for_tokens(code)
+        token_data = YouTubeOAuthService.exchange_code_for_tokens(code, state=state)
         YouTubeOAuthService.save_credentials(db, user.id, token_data)
-        
+
+        # Clear stale cached analytics reports from any previous account
+        from app.models.cache import CachedAnalyticsResponse
+        db.query(CachedAnalyticsResponse).filter_by(user_id=user.id).delete()
+
+        # Record which Google email actually authorized
+        google_email = YouTubeOAuthService.fetch_google_email(token_data["access_token"])
+        if google_email:
+            existing_other = db.query(User).filter(User.email == google_email, User.id != user.id).first()
+            if not existing_other:
+                user.email = google_email
+        db.commit()
+
         # Immediately sync primary YouTube channel info
         creds = YouTubeOAuthService.get_valid_google_credentials(db, user.id)
         if creds:
-            YouTubeDataService.sync_channel_info(db, user.id, creds)
+            channel = YouTubeDataService.sync_channel_info(db, user.id, creds)
+            if not channel:
+                return RedirectResponse(
+                    url=f"{frontend_redirect}?oauth_error=Your Google account ({google_email or 'connected'}) has no YouTube channel initialized yet."
+                )
 
         return RedirectResponse(url=f"{frontend_redirect}?oauth_success=1")
     except Exception as e:

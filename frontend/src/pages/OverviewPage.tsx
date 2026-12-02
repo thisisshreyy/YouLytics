@@ -4,14 +4,16 @@ import {
   Eye,
   Tv,
   UploadCloud,
-  ExternalLink,
   Sparkles,
   ArrowRight,
   TrendingUp,
   Clock,
   Repeat,
   Compass,
-  AlertCircle
+  AlertCircle,
+  History,
+  Tag,
+  ExternalLink,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { api } from '../services/api';
@@ -28,20 +30,21 @@ import {
 } from 'recharts';
 
 export const OverviewPage: React.FC = () => {
-  const { isDemoMode, openImportModal, authStatus } = useApp();
+  const { isDemoMode, showCreatorTools, openImportModal, authStatus } = useApp();
   const [viewingData, setViewingData] = useState<ViewingAnalyticsResponse | null>(null);
   const [creatorData, setCreatorData] = useState<CreatorDashboardResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const shouldShowCreator = showCreatorTools && (Boolean(authStatus?.is_connected) || isDemoMode);
 
   useEffect(() => {
     let isMounted = true;
     const loadOverview = async () => {
       try {
         setIsLoading(true);
-        const [vRes, cRes] = await Promise.all([
-          api.getViewingAnalytics(),
-          api.getCreatorDashboard('28d'),
-        ]);
+        const vPromise = api.getViewingAnalytics();
+        const cPromise = shouldShowCreator ? api.getCreatorDashboard('28d') : Promise.resolve(null);
+        const [vRes, cRes] = await Promise.all([vPromise, cPromise]);
         if (isMounted) {
           setViewingData(vRes);
           setCreatorData(cRes);
@@ -57,7 +60,7 @@ export const OverviewPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [isDemoMode]);
+  }, [isDemoMode, shouldShowCreator]);
 
   if (isLoading) {
     return <LoadingSkeleton rows={4} height="h-44" />;
@@ -68,23 +71,32 @@ export const OverviewPage: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      {/* Top Banner: Product Vision & Demo Indicator */}
+      {/* Top Banner */}
       <div className="p-5 rounded-2xl bg-gradient-to-r from-dark-surface to-dark-card border border-dark-border flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-white tracking-tight">Welcome to Youlytics</h1>
-            {isDemoMode && (
+            <h1 className="text-xl font-bold text-white tracking-tight">Personal Viewing Overview</h1>
+            {viewingData?.is_demo && (
               <span className="flex items-center gap-1 text-[11px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">
                 <Sparkles size={11} /> Demo Data
               </span>
             )}
           </div>
           <p className="text-xs text-dark-textMuted max-w-2xl">
-            A dual-engine YouTube intelligence platform. Explore deep personal viewing behavior via Google Takeout exports, and analyze channel performance via official YouTube APIs.
+            {vSummary?.first_recorded_date && vSummary?.last_recorded_date
+              ? `Analyzing ${vSummary.total_events.toLocaleString()} viewing events across ${vSummary.unique_channels.toLocaleString()} channels (${vSummary.first_recorded_date} to ${vSummary.last_recorded_date}).`
+              : 'Explore your personal YouTube viewing behavior from Google Takeout watch history exports.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-3 w-full md:w-auto">
+        <div className="flex items-center gap-2.5 w-full md:w-auto">
+          <Link
+            to="/viewing/history"
+            className="flex-1 md:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-dark-surface hover:bg-dark-card border border-dark-border text-xs font-medium text-dark-textMuted hover:text-white transition-colors"
+          >
+            <History size={14} />
+            <span>Browse History</span>
+          </Link>
           <button
             onClick={openImportModal}
             className="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold transition-all shadow-sm shadow-brand-600/20"
@@ -104,7 +116,7 @@ export const OverviewPage: React.FC = () => {
             </div>
             <div>
               <h2 className="text-sm font-bold text-white uppercase tracking-wider">Personal Viewing Analytics</h2>
-              <p className="text-xs text-dark-textMuted">Derived from imported Google Takeout watch history</p>
+              <p className="text-xs text-dark-textMuted">Derived from your local Google Takeout watch history</p>
             </div>
           </div>
           <Link
@@ -121,7 +133,7 @@ export const OverviewPage: React.FC = () => {
           <AlertCircle size={15} className="text-dark-textDim shrink-0 mt-0.5" />
           <p>
             <strong className="text-white">Data Integrity Note: </strong>
-            Google Takeout exports record click/start events, not watch duration. In accordance with honest data principles, Youlytics never fabricates duration multipliers.
+            Google Takeout exports record click/start events, not watch duration. Youlytics never fabricates duration multipliers.
           </p>
         </div>
 
@@ -130,7 +142,7 @@ export const OverviewPage: React.FC = () => {
           <StatCard
             title="Recorded Viewing Events"
             value={(vSummary?.total_events || 0).toLocaleString()}
-            subtitle="Total video starts logged"
+            subtitle={`${(vSummary?.unique_channels || 0).toLocaleString()} unique channels`}
             icon={<Eye size={16} />}
           />
           <StatCard
@@ -148,20 +160,20 @@ export const OverviewPage: React.FC = () => {
           />
           <StatCard
             title="Peak Viewing Time"
-            value={vSummary?.peak_viewing_hour !== undefined ? `${vSummary.peak_viewing_hour}:00` : '--'}
+            value={vSummary?.peak_viewing_hour !== undefined ? `${String(vSummary.peak_viewing_hour).padStart(2, '0')}:00` : '--'}
             subtitle={vSummary?.most_active_day ? `Most active on ${vSummary.most_active_day}s` : 'Activity hour'}
             icon={<Clock size={16} />}
           />
         </div>
 
-        {/* Viewing Activity Mini Chart & Top Channels Preview */}
+        {/* Viewing Activity Chart & Top Channels Preview */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 p-5 rounded-2xl bg-dark-card border border-dark-border space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-white uppercase tracking-wider">Viewing Activity Trend</span>
-              <span className="text-xs text-dark-textDim">Daily events</span>
+              <span className="text-xs font-semibold text-white uppercase tracking-wider">Recent Viewing Activity</span>
+              <span className="text-xs text-dark-textDim">Last 60 active days</span>
             </div>
-            <div className="h-52 w-full">
+            <div className="h-56 w-full">
               {viewingData?.daily_activity && viewingData.daily_activity.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={viewingData.daily_activity.slice(-60)}>
@@ -191,6 +203,7 @@ export const OverviewPage: React.FC = () => {
                     <Area
                       type="monotone"
                       dataKey="count"
+                      name="Views"
                       stroke="#8b5cf6"
                       strokeWidth={2}
                       fillOpacity={1}
@@ -216,7 +229,7 @@ export const OverviewPage: React.FC = () => {
             </div>
 
             <div className="space-y-3">
-              {viewingData?.top_channels.slice(0, 5).map((channel, i) => (
+              {viewingData?.top_channels.slice(0, 6).map((channel, i) => (
                 <div key={i} className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2 max-w-[170px] truncate">
                     <span className="w-4 text-center text-dark-textDim font-mono">{i + 1}</span>
@@ -231,62 +244,146 @@ export const OverviewPage: React.FC = () => {
             </div>
           </div>
         </div>
-      </div>
 
-      {/* SECTION 2: CREATOR ANALYTICS EXPERIENCE */}
-      <div className="space-y-4 pt-4 border-t border-dark-border">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <Tv size={16} />
+        {/* Topic Breakdown & Top Revisited Videos */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Topic Breakdown */}
+          <div className="p-5 rounded-2xl bg-dark-card border border-dark-border space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Tag size={14} className="text-brand-400" />
+                <span className="text-xs font-semibold text-white uppercase tracking-wider">Top Interests by Topic</span>
+              </div>
+              <span className="text-xs text-dark-textDim">Title classification</span>
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider">Creator Intelligence</h2>
-              <p className="text-xs text-dark-textMuted">
-                {authStatus?.is_connected
-                  ? `Connected: ${authStatus.connected_channel?.title || 'YouTube Channel'}`
-                  : 'Channel metrics via official YouTube APIs'}
-              </p>
+
+            <div className="space-y-2.5">
+              {viewingData?.topic_distribution.slice(0, 6).map((topic, i) => (
+                <div key={i} className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-white font-medium">{topic.topic}</span>
+                    <span className="text-dark-textMuted font-mono">
+                      {topic.count.toLocaleString()} ({topic.percentage}%)
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full bg-dark-surface rounded-full overflow-hidden border border-dark-border">
+                    <div
+                      className="h-full bg-brand-500 rounded-full"
+                      style={{ width: `${Math.min(topic.percentage, 100)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-          <Link
-            to="/creator"
-            className="flex items-center gap-1 text-xs font-semibold text-brand-400 hover:text-brand-300 transition-colors"
-          >
-            <span>Creator Studio</span>
-            <ArrowRight size={13} />
-          </Link>
-        </div>
 
-        {/* Creator KPI Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="Channel Views (28d)"
-            value={(cMetrics?.views || 0).toLocaleString()}
-            subtitle="Verified official views"
-            icon={<TrendingUp size={16} />}
-          />
-          <StatCard
-            title="Watch Time (Hours)"
-            value={((cMetrics?.estimated_minutes_watched || 0) / 60).toFixed(1)}
-            subtitle="Estimated watch duration"
-            icon={<Clock size={16} />}
-          />
-          <StatCard
-            title="Net Subscribers"
-            value={`${(cMetrics?.net_subscribers || 0) > 0 ? '+' : ''}${(cMetrics?.net_subscribers || 0).toLocaleString()}`}
-            subtitle={`${cMetrics?.subscribers_gained || 0} gained, ${cMetrics?.subscribers_lost || 0} lost`}
-            icon={<Tv size={16} />}
-            badge={{ text: 'Channel Growth', variant: 'emerald' }}
-          />
-          <StatCard
-            title="Audience Engagement"
-            value={(cMetrics?.likes || 0).toLocaleString()}
-            subtitle={`${cMetrics?.comments || 0} comments, ${cMetrics?.shares || 0} shares`}
-            icon={<Repeat size={16} />}
-          />
+          {/* Most Revisited Videos */}
+          <div className="p-5 rounded-2xl bg-dark-card border border-dark-border space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Repeat size={14} className="text-brand-400" />
+                <span className="text-xs font-semibold text-white uppercase tracking-wider">Most Revisited Videos</span>
+              </div>
+              <Link to="/viewing/history" className="text-xs text-brand-400 hover:underline">
+                Explore history
+              </Link>
+            </div>
+
+            <div className="space-y-2.5">
+              {viewingData?.top_revisited_videos && viewingData.top_revisited_videos.length > 0 ? (
+                viewingData.top_revisited_videos.slice(0, 5).map((vid, i) => (
+                  <div
+                    key={i}
+                    className="p-2.5 rounded-xl bg-dark-surface border border-dark-border flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-medium text-white truncate">{vid.title}</span>
+                        {vid.title_url && (
+                          <a
+                            href={vid.title_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-dark-textDim hover:text-brand-400 shrink-0"
+                          >
+                            <ExternalLink size={11} />
+                          </a>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-dark-textDim truncate block">
+                        {vid.channel_name || 'Unknown Channel'}
+                      </span>
+                    </div>
+                    <span className="text-xs font-bold text-brand-400 shrink-0 bg-brand-500/10 border border-brand-500/20 px-2 py-0.5 rounded-md">
+                      {vid.watch_count}x
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="p-6 text-center text-xs text-dark-textDim">
+                  No repeat video watches detected yet.
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* SECTION 2: CREATOR ANALYTICS EXPERIENCE (ONLY IF ENABLED & ACTIVE) */}
+      {shouldShowCreator && creatorData && (
+        <div className="space-y-4 pt-4 border-t border-dark-border">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <Tv size={16} />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider">Creator Intelligence</h2>
+                <p className="text-xs text-dark-textMuted">
+                  {authStatus?.is_connected
+                    ? `Connected: ${authStatus.connected_channel?.title || 'YouTube Channel'}`
+                    : 'Demo preview via Creator Studio'}
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/creator"
+              className="flex items-center gap-1 text-xs font-semibold text-brand-400 hover:text-brand-300 transition-colors"
+            >
+              <span>Creator Studio</span>
+              <ArrowRight size={13} />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard
+              title="Channel Views (28d)"
+              value={(cMetrics?.views || 0).toLocaleString()}
+              subtitle="Verified official views"
+              icon={<TrendingUp size={16} />}
+            />
+            <StatCard
+              title="Watch Time (Hours)"
+              value={((cMetrics?.estimated_minutes_watched || 0) / 60).toFixed(1)}
+              subtitle="Estimated watch duration"
+              icon={<Clock size={16} />}
+            />
+            <StatCard
+              title="Net Subscribers"
+              value={`${(cMetrics?.net_subscribers || 0) > 0 ? '+' : ''}${(cMetrics?.net_subscribers || 0).toLocaleString()}`}
+              subtitle={`${cMetrics?.subscribers_gained || 0} gained, ${cMetrics?.subscribers_lost || 0} lost`}
+              icon={<Tv size={16} />}
+              badge={{ text: 'Channel Growth', variant: 'emerald' }}
+            />
+            <StatCard
+              title="Audience Engagement"
+              value={(cMetrics?.likes || 0).toLocaleString()}
+              subtitle={`${cMetrics?.comments || 0} comments, ${cMetrics?.shares || 0} shares`}
+              icon={<Repeat size={16} />}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
