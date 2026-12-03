@@ -1,13 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Tv,
   TrendingUp,
   Clock,
   ThumbsUp,
-  MessageSquare,
-  Share2,
   Users2,
-  ExternalLink,
   Sparkles,
   AlertCircle,
   CheckCircle2,
@@ -29,10 +25,9 @@ import { api } from '../services/api';
 import { CreatorDashboardResponse } from '../types';
 import { StatCard } from '../components/common/StatCard';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
-import { EmptyState } from '../components/common/EmptyState';
 
 export const CreatorDashboardPage: React.FC = () => {
-  const { authStatus, isDemoMode, toggleDemoMode, refreshAuthStatus, showNotification } = useApp();
+  const { authStatus, isDemoMode, refreshAuthStatus, showNotification } = useApp();
   const [data, setData] = useState<CreatorDashboardResponse | null>(null);
   const [dateRange, setDateRange] = useState<'7d' | '28d' | '90d' | '365d'>('28d');
   const [isLoading, setIsLoading] = useState(true);
@@ -40,7 +35,6 @@ export const CreatorDashboardPage: React.FC = () => {
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Check URL search params for OAuth callback status
     const params = new URLSearchParams(window.location.search);
     if (params.get('oauth_error')) {
       setAuthError(`OAuth authorization error: ${params.get('oauth_error')}`);
@@ -70,7 +64,10 @@ export const CreatorDashboardPage: React.FC = () => {
       if (res.authorization_url) {
         window.location.href = res.authorization_url;
       } else {
-        setAuthError(res.message || 'Google OAuth is not configured on the backend. Please add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to backend/.env');
+        setAuthError(
+          res.message ||
+            'Google OAuth is not configured on the backend. Please add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env'
+        );
       }
     } catch (err: any) {
       setAuthError(err.message || 'Failed to initiate Google OAuth flow.');
@@ -83,7 +80,7 @@ export const CreatorDashboardPage: React.FC = () => {
     try {
       await api.disconnectAccount();
       await refreshAuthStatus();
-      showNotification('info', 'Disconnected Google account. You can connect a different account now.');
+      showNotification('info', 'Disconnected Google account.');
       fetchCreatorData();
     } catch (err: any) {
       showNotification('error', err.message || 'Failed to disconnect account.');
@@ -115,7 +112,7 @@ export const CreatorDashboardPage: React.FC = () => {
               )}
             </div>
             <p className="text-xs text-dark-textMuted max-w-xl">
-              Authenticate with Google to pull verified, official metrics via the YouTube Data API v3 and YouTube Analytics API. We use strict read-only permissions (<code className="text-dark-textDim">youtube.readonly</code>, <code className="text-dark-textDim">yt-analytics.readonly</code>).
+              Authenticate with Google to pull verified metrics via the YouTube Data API v3 and YouTube Analytics API using read-only scopes.
             </p>
           </div>
 
@@ -138,26 +135,13 @@ export const CreatorDashboardPage: React.FC = () => {
         <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-start gap-3">
           <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-400" />
           <div className="space-y-1">
-            <span className="font-semibold block">Configuration Note</span>
+            <span className="font-semibold block">Authorization Note</span>
             <span>{authError}</span>
-            <div className="text-[11px] text-dark-textMuted">
-              You can explore all creator dashboards immediately in Demo Mode. To connect real channels, configure your Google Cloud credentials in <code className="text-white">backend/.env</code>.
-            </div>
           </div>
         </div>
       )}
 
-      {/* Channel Header Profile Card or Disconnected Empty State */}
-      {!channel && !data?.is_demo ? (
-        <EmptyState
-          icon={<YoutubeIcon size={26} className="text-red-500" />}
-          title="No Creator Channel Connected"
-          description="Creator Studio is only needed if you publish videos to a YouTube channel. If you only want insights on videos you watch, use Personal Viewing in the sidebar."
-          actionText="Enable Demo Preview"
-          onAction={toggleDemoMode}
-        />
-      ) : (
-        <>
+      {/* Channel Header Profile Card */}
       {channel && (
         <div className="p-6 rounded-2xl bg-dark-card border border-dark-border flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
@@ -202,7 +186,6 @@ export const CreatorDashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Date Range Tabs + Switch Account */}
           <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
             {authStatus?.is_connected && (
               <button
@@ -261,65 +244,113 @@ export const CreatorDashboardPage: React.FC = () => {
         />
       </div>
 
-      {/* Performance Trend Chart */}
-      <div className="p-6 rounded-2xl bg-dark-card border border-dark-border space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-white">Daily Performance Trend</h3>
-            <p className="text-xs text-dark-textMuted">Views and watch time over time</p>
+      {/* Charts Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Daily Views Chart */}
+        <div className="p-6 rounded-2xl bg-dark-card border border-dark-border space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-white">Daily Views Trend</h3>
+              <p className="text-xs text-dark-textMuted">Channel views over time</p>
+            </div>
+            <span className="text-xs text-dark-textDim font-mono">
+              {data?.start_date} to {data?.end_date}
+            </span>
           </div>
-          <span className="text-xs text-dark-textDim font-mono">
-            {data?.start_date} to {data?.end_date}
-          </span>
+
+          <div className="h-64 w-full">
+            {data?.trend && data.trend.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.trend}>
+                  <defs>
+                    <linearGradient id="viewsGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis
+                    dataKey="date"
+                    stroke="#4b5563"
+                    fontSize={10}
+                    tickLine={false}
+                    tickFormatter={(val) => val.slice(5)}
+                  />
+                  <YAxis stroke="#4b5563" fontSize={10} tickLine={false} axisLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#161924',
+                      borderColor: '#262a40',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                    }}
+                    labelStyle={{ color: '#9ca3af' }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="views"
+                    name="Views"
+                    stroke="#10b981"
+                    strokeWidth={2}
+                    fillOpacity={1}
+                    fill="url(#viewsGrad)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-dark-textDim">
+                No trend data available for this range.
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="h-64 w-full">
-          {data?.trend && data.trend.length > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.trend}>
-                <defs>
-                  <linearGradient id="viewsGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis
-                  dataKey="date"
-                  stroke="#4b5563"
-                  fontSize={10}
-                  tickLine={false}
-                  tickFormatter={(val) => val.slice(5)}
-                />
-                <YAxis stroke="#4b5563" fontSize={10} tickLine={false} axisLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#161924',
-                    borderColor: '#262a40',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                  }}
-                  labelStyle={{ color: '#9ca3af' }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="views"
-                  name="Views"
-                  stroke="#10b981"
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill="url(#viewsGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="h-full flex items-center justify-center text-xs text-dark-textDim">
-              No trend data available for this range.
+        {/* Daily Watch Time & Subscriber Growth */}
+        <div className="p-6 rounded-2xl bg-dark-card border border-dark-border space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-white">Watch Time &amp; Engagement</h3>
+              <p className="text-xs text-dark-textMuted">Estimated minutes watched per day</p>
             </div>
-          )}
+            <span className="text-xs text-dark-textDim font-mono">Minutes / day</span>
+          </div>
+
+          <div className="h-64 w-full">
+            {data?.trend && data.trend.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.trend}>
+                  <XAxis
+                    dataKey="date"
+                    stroke="#4b5563"
+                    fontSize={10}
+                    tickLine={false}
+                    tickFormatter={(val) => val.slice(5)}
+                  />
+                  <YAxis stroke="#4b5563" fontSize={10} tickLine={false} axisLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#161924',
+                      borderColor: '#262a40',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                    }}
+                    labelStyle={{ color: '#9ca3af' }}
+                  />
+                  <Bar
+                    dataKey="estimated_minutes_watched"
+                    name="Minutes Watched"
+                    fill="#8b5cf6"
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-dark-textDim">
+                No watch-time data available for this range.
+              </div>
+            )}
+          </div>
         </div>
       </div>
-        </>
-      )}
     </div>
   );
 };

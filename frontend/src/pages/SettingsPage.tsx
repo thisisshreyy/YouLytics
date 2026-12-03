@@ -1,15 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Settings,
   Shield,
   Trash2,
   UploadCloud,
   CheckCircle2,
   AlertTriangle,
-  RefreshCw,
-  Sparkles,
   FileText,
-  Lock,
 } from 'lucide-react';
 import { YoutubeIcon } from '../components/common/YoutubeIcon';
 import { useApp } from '../context/AppContext';
@@ -18,7 +14,7 @@ import { SettingsInfo, ImportedFileItem } from '../types';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 
 export const SettingsPage: React.FC = () => {
-  const { isDemoMode, toggleDemoMode, showCreatorTools, toggleCreatorTools, openImportModal, authStatus, refreshAuthStatus, showNotification } = useApp();
+  const { openImportModal, authStatus, refreshAuthStatus, showNotification } = useApp();
   const [settingsInfo, setSettingsInfo] = useState<SettingsInfo | null>(null);
   const [importedFiles, setImportedFiles] = useState<ImportedFileItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -93,46 +89,20 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-8 max-w-4xl">
       <div>
-        <h1 className="text-xl font-bold text-white tracking-tight">Settings & Privacy</h1>
+        <h1 className="text-xl font-bold text-white tracking-tight">Settings &amp; Privacy</h1>
         <p className="text-xs text-dark-textMuted">
-          Manage your workspace preferences, imported datasets, and privacy controls
+          Manage your connected accounts, imported datasets, and privacy preferences
         </p>
       </div>
 
-      {/* SECTION 0: WORKSPACE PREFERENCES */}
-      <div className="p-6 rounded-2xl bg-dark-card border border-dark-border space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-sm font-semibold text-white">Creator Studio Features (Optional)</h2>
-            <p className="text-xs text-dark-textMuted">
-              Show Creator Dashboard, Video Performance, Audience reports, and Google OAuth channel connection in navigation. Only needed if you upload videos to YouTube.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={toggleCreatorTools}
-            className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-              showCreatorTools ? 'bg-brand-600' : 'bg-dark-border'
-            }`}
-          >
-            <span
-              className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
-                showCreatorTools ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </button>
-        </div>
-      </div>
-
-      {/* SECTION 1: GOOGLE ACCOUNT & OAUTH (SHOWN WHEN CREATOR TOOLS ENABLED OR CONNECTED) */}
-      {(showCreatorTools || authStatus?.is_connected) && (
+      {/* SECTION 1: GOOGLE ACCOUNT & OAUTH */}
       <div className="p-6 rounded-2xl bg-dark-card border border-dark-border space-y-5">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20">
             <YoutubeIcon size={18} />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">Google & YouTube Channel Connection</h2>
+            <h2 className="text-sm font-semibold text-white">Google &amp; YouTube Channel Connection</h2>
             <p className="text-xs text-dark-textMuted">
               Official YouTube Data API and YouTube Analytics API integration
             </p>
@@ -152,6 +122,12 @@ export const SettingsPage: React.FC = () => {
               )}
             </div>
 
+            {authStatus?.is_connected && authStatus.email && authStatus.email !== 'local_user@youlytics.app' && (
+              <div className="text-xs text-dark-textMuted">
+                Account: <strong className="text-white">{authStatus.email}</strong>
+              </div>
+            )}
+
             {authStatus?.connected_channel && (
               <div className="text-xs text-dark-textMuted">
                 Channel: <strong className="text-white">{authStatus.connected_channel.title}</strong>{' '}
@@ -160,7 +136,7 @@ export const SettingsPage: React.FC = () => {
             )}
 
             <div className="text-[11px] text-dark-textDim">
-              Granted Scopes: {authStatus?.is_connected ? 'youtube.readonly, yt-analytics.readonly' : 'None'}
+              Granted Scopes: {authStatus?.is_connected ? 'youtube.readonly, yt-analytics.readonly, userinfo.email' : 'None'}
             </div>
           </div>
 
@@ -185,7 +161,6 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
       </div>
-      )}
 
       {/* SECTION 2: IMPORTED TAKEOUT FILES MANAGEMENT */}
       <div className="p-6 rounded-2xl bg-dark-card border border-dark-border space-y-5">
@@ -258,7 +233,7 @@ export const SettingsPage: React.FC = () => {
             <Shield size={18} />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">Privacy & Honest Data Guarantee</h2>
+            <h2 className="text-sm font-semibold text-white">Privacy &amp; Honest Data Guarantee</h2>
             <p className="text-xs text-dark-textMuted">Youlytics security and privacy architecture</p>
           </div>
         </div>
@@ -279,7 +254,7 @@ export const SettingsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* SECTION 4: DANGER ZONE (PURGE ALL DATA) */}
+      {/* SECTION 4: DANGER ZONE */}
       <div className="p-6 rounded-2xl bg-dark-card border border-rose-500/20 space-y-4">
         <div className="flex items-center gap-2.5 text-rose-400">
           <Trash2 size={18} />

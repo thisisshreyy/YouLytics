@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   History,
@@ -20,7 +20,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const { openImportModal, isDemoMode, toggleDemoMode, showCreatorTools } = useApp();
+  const { openImportModal, isDemoMode, toggleDemoMode } = useApp();
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -31,7 +31,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {isOpen && (
         <div
           onClick={onClose}
@@ -55,14 +54,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 You<span className="text-brand-400">lytics</span>
               </span>
               <span className="text-[10px] text-dark-textDim tracking-wider uppercase font-medium">
-                Analytics Platform
+                Studio &amp; Viewing Analytics
               </span>
             </div>
           </div>
 
           {/* Nav Items */}
           <div className="flex-1 px-4 py-5 space-y-6 overflow-y-auto">
-            {/* Main */}
             <div className="space-y-1">
               <NavLink to="/" end className={navLinkClass} onClick={onClose}>
                 <LayoutDashboard size={16} />
@@ -70,43 +68,41 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               </NavLink>
             </div>
 
+            {/* Creator Studio Section */}
+            <div className="space-y-1">
+              <div className="px-3 pb-1.5 flex items-center gap-1.5 text-[10px] font-semibold text-dark-textDim uppercase tracking-wider">
+                <Tv size={12} className="text-brand-400" />
+                <span>YouTube Studio</span>
+              </div>
+              <NavLink to="/creator" end className={navLinkClass} onClick={onClose}>
+                <LayoutDashboard size={16} />
+                <span>Creator Dashboard</span>
+              </NavLink>
+              <NavLink to="/creator/videos" className={navLinkClass} onClick={onClose}>
+                <Video size={16} />
+                <span>Videos</span>
+              </NavLink>
+              <NavLink to="/creator/audience" className={navLinkClass} onClick={onClose}>
+                <Users2 size={16} />
+                <span>Audience</span>
+              </NavLink>
+            </div>
+
             {/* Personal Viewing Section */}
             <div className="space-y-1">
               <div className="px-3 pb-1.5 flex items-center gap-1.5 text-[10px] font-semibold text-dark-textDim uppercase tracking-wider">
                 <Eye size={12} className="text-brand-400" />
-                <span>Personal Viewing</span>
+                <span>Takeout Viewing</span>
               </div>
-              <NavLink to="/viewing/history" className={navLinkClass} onClick={onClose}>
-                <History size={16} />
-                <span>Viewing History</span>
-              </NavLink>
               <NavLink to="/viewing/insights" className={navLinkClass} onClick={onClose}>
                 <BarChart3 size={16} />
                 <span>Viewing Insights</span>
               </NavLink>
+              <NavLink to="/viewing/history" className={navLinkClass} onClick={onClose}>
+                <History size={16} />
+                <span>Viewing History</span>
+              </NavLink>
             </div>
-
-            {/* Creator Intelligence Section (optional — shown when enabled or connected) */}
-            {showCreatorTools && (
-              <div className="space-y-1">
-                <div className="px-3 pb-1.5 flex items-center gap-1.5 text-[10px] font-semibold text-dark-textDim uppercase tracking-wider">
-                  <Tv size={12} className="text-brand-400" />
-                  <span>Creator Intelligence</span>
-                </div>
-                <NavLink to="/creator" end className={navLinkClass} onClick={onClose}>
-                  <LayoutDashboard size={16} />
-                  <span>Creator Dashboard</span>
-                </NavLink>
-                <NavLink to="/creator/videos" className={navLinkClass} onClick={onClose}>
-                  <Video size={16} />
-                  <span>Videos</span>
-                </NavLink>
-                <NavLink to="/creator/audience" className={navLinkClass} onClick={onClose}>
-                  <Users2 size={16} />
-                  <span>Audience</span>
-                </NavLink>
-              </div>
-            )}
 
             {/* Settings */}
             <div className="space-y-1">
@@ -115,14 +111,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               </div>
               <NavLink to="/settings" className={navLinkClass} onClick={onClose}>
                 <Settings size={16} />
-                <span>Settings & Privacy</span>
+                <span>Settings &amp; Privacy</span>
               </NavLink>
             </div>
           </div>
 
           {/* Bottom Actions */}
           <div className="p-4 border-t border-dark-border space-y-3 bg-dark-card/30">
-            {/* Import Button */}
             <button
               onClick={() => {
                 onClose();
@@ -134,14 +129,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               <span>Import Takeout</span>
             </button>
 
-            {/* Demo Mode Toggle Card */}
             <div className="p-2.5 rounded-lg bg-dark-surface border border-dark-border flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles size={14} className={isDemoMode ? 'text-amber-400' : 'text-dark-textDim'} />
                 <div className="flex flex-col">
                   <span className="text-[11px] font-semibold text-white">Demo Mode</span>
                   <span className="text-[9px] text-dark-textDim">
-                    {isDemoMode ? 'Sample analytics active' : 'Real data only'}
+                    {isDemoMode ? 'Sample analytics active' : 'Live / imported data'}
                   </span>
                 </div>
               </div>

@@ -9,12 +9,11 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
-  const { isDemoMode, toggleDemoMode, authStatus, showCreatorTools, notifications, dismissNotification } = useApp();
+  const { isDemoMode, toggleDemoMode, authStatus, notifications, dismissNotification } = useApp();
 
   return (
     <>
       <header className="sticky top-0 z-30 h-16 bg-dark-bg/80 backdrop-blur-md border-b border-dark-border px-4 lg:px-8 flex items-center justify-between">
-        {/* Left: Mobile Toggle & Brand indicator */}
         <div className="flex items-center gap-3">
           <button
             onClick={onToggleSidebar}
@@ -24,9 +23,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
           </button>
         </div>
 
-        {/* Right Controls */}
         <div className="flex items-center gap-3">
-          {/* Demo Mode Badge */}
           {isDemoMode && (
             <div
               onClick={toggleDemoMode}
@@ -38,10 +35,9 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             </div>
           )}
 
-          {/* Connected YouTube Channel or Connect Button (only shown when Creator Tools enabled) */}
           {authStatus?.is_connected && authStatus.connected_channel ? (
             <Link
-              to="/settings"
+              to="/creator"
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-dark-card border border-dark-border hover:border-dark-borderLight transition-colors"
             >
               {authStatus.connected_channel.thumbnail_url ? (
@@ -53,24 +49,23 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               ) : (
                 <YoutubeIcon size={16} className="text-red-500" />
               )}
-              <span className="text-xs font-medium text-white max-w-[120px] truncate">
+              <span className="text-xs font-medium text-white max-w-[140px] truncate">
                 {authStatus.connected_channel.title}
               </span>
               <CheckCircle2 size={13} className="text-emerald-400" />
             </Link>
-          ) : showCreatorTools ? (
+          ) : (
             <Link
               to="/creator"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-dark-card border border-dark-border hover:border-dark-borderLight text-xs text-dark-textMuted hover:text-white transition-colors"
             >
-              <YoutubeIcon size={15} className="text-dark-textDim" />
+              <YoutubeIcon size={15} className="text-red-500" />
               <span className="hidden sm:inline">Connect Channel</span>
             </Link>
-          ) : null}
+          )}
         </div>
       </header>
 
-      {/* Floating Notifications */}
       {notifications.length > 0 && (
         <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full">
           {notifications.map((n) => (

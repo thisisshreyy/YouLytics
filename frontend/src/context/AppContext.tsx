@@ -11,8 +11,6 @@ interface Notification {
 interface AppContextType {
   isDemoMode: boolean;
   toggleDemoMode: () => Promise<void>;
-  showCreatorTools: boolean;
-  toggleCreatorTools: () => void;
   authStatus: OAuthStatus | null;
   isLoadingAuth: boolean;
   refreshAuthStatus: () => Promise<void>;
@@ -24,19 +22,10 @@ interface AppContextType {
   dismissNotification: (id: string) => void;
 }
 
-const CREATOR_TOOLS_KEY = 'youlytics_show_creator';
-
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
-  const [showCreatorTools, setShowCreatorTools] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(CREATOR_TOOLS_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
   const [authStatus, setAuthStatus] = useState<OAuthStatus | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState<boolean>(true);
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
@@ -60,9 +49,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const status = await api.getAuthStatus();
       setAuthStatus(status);
       setIsDemoMode(status.demo_mode);
-      if (status.is_connected) {
-        setShowCreatorTools(true);
-      }
     } catch {
       setIsDemoMode(true);
     } finally {
@@ -85,29 +71,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  const toggleCreatorTools = () => {
-    setShowCreatorTools((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(CREATOR_TOOLS_KEY, String(next));
-      } catch {
-        // ignore storage errors
-      }
-      showNotification(
-        'info',
-        next ? 'Creator Studio tools enabled in sidebar.' : 'Creator Studio tools hidden. Focused on Personal Viewing.'
-      );
-      return next;
-    });
-  };
-
   return (
     <AppContext.Provider
       value={{
         isDemoMode,
         toggleDemoMode,
-        showCreatorTools,
-        toggleCreatorTools,
         authStatus,
         isLoadingAuth,
         refreshAuthStatus,
